@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Квест НЕ ULTIMATE</title>
+
+<style>
+body{
+margin:0;
+font-family:system-ui;
+height:100vh;
+background:linear-gradient(135deg,#bbf7d0,#fbcfe8);
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+/* карточка */
+.card{
+width:950px;
+height:560px;
+background:rgba(255,255,255,0.92);
+border-radius:25px;
+box-shadow:0 20px 60px rgba(0,0,0,0.2);
+padding:25px;
+display:flex;
+flex-direction:column;
+justify-content:space-between;
+}
+
+/* персонаж */
+.char{
+font-size:80px;
+animation: float 2s ease-in-out infinite;
+}
+
+@keyframes float{
+0%,100%{transform:translateY(0)}
+50%{transform:translateY(-10px)}
+}
+
+/* кнопки */
+button{
+padding:12px 18px;
+border:none;
+border-radius:14px;
+cursor:pointer;
+background:linear-gradient(135deg,#34d399,#60a5fa);
+color:white;
+font-size:15px;
+transition:.2s;
+}
+
+button:hover{transform:scale(1.08);}
+
+.center{text-align:center;}
+.hidden{display:none;}
+.word{font-size:34px;margin:20px 0;}
+
+.correct{color:green;}
+.wrong{color:red;}
+
+.hearts{
+font-size:22px;
+}
+
+/* карта */
+.map{
+display:flex;
+gap:15px;
+justify-content:center;
+}
+
+.levelBtn{
+padding:20px;
+border-radius:15px;
+background:#e0f2fe;
+cursor:pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+<!-- ВЫБОР -->
+<div id="select" class="center">
+<h2>Выбери героя</h2>
+<div style="display:flex;justify-content:center;gap:30px;">
+<div onclick="choose('👧')">👧<br>Лина</div>
+<div onclick="choose('🧑‍💻')">🧑‍💻<br>Макс</div>
+<div onclick="choose('🧙‍♀️')">🧙‍♀️<br>Мастер</div>
+</div>
+</div>
+
+<!-- КАРТА -->
+<div id="map" class="hidden center">
+<h2>Карта уровней</h2>
+<div class="map">
+<div class="levelBtn" onclick="startLevel(0)">1</div>
+<div class="levelBtn" onclick="startLevel(1)">2</div>
+<div class="levelBtn" onclick="startLevel(2)">3</div>
+</div>
+</div>
+
+<!-- ИГРА -->
+<div id="game" class="hidden">
+
+<div style="display:flex;justify-content:space-between;align-items:center;">
+<div id="char" class="char"></div>
+<div class="hearts" id="hearts"></div>
+</div>
+
+<div class="center">
+<div id="word" class="word"></div>
+
+<button onclick="check('слитно')">Слитно</button>
+<button onclick="check('раздельно')">Раздельно</button>
+
+<div id="res"></div>
+<div id="exp"></div>
+</div>
+
+</div>
+
+<!-- ФИНАЛ -->
+<div id="goodEnd" class="hidden center">
+<h2>🎉 Ты спас(ла) орфографию!</h2>
+<button onclick="resetGame()">Играть снова</button>
+</div>
+
+<div id="badEnd" class="hidden center">
+<h2>💔 Ошибок слишком много...</h2>
+<p>Попробуй ещё раз!</p>
+<button onclick="resetGame()">Начать заново</button>
+</div>
+
+</div>
+
+<script>
+
+/* звуки */
+const ok = new Audio("https://assets.mixkit.co/sfx/preview/mixkit-correct-answer-tone-2870.mp3");
+const bad = new Audio("https://assets.mixkit.co/sfx/preview/mixkit-wrong-answer-fail-notification-946.mp3");
+
+/* данные */
+const levels=[
+[
+{w:"(не)красивый",a:"слитно",e:"синоним"},
+{w:"(не)интересный",a:"слитно",e:"синоним"}
+],
+[
+{w:"(не)сделал",a:"раздельно",e:"глагол"},
+{w:"(не)пошёл",a:"раздельно",e:"глагол"}
+],
+[
+{w:"(не)высокий, а низкий",a:"раздельно",e:"противопоставление"},
+{w:"далеко (не)идеальный",a:"раздельно",e:"усиление"}
+]
+];
+
+let character="";
+let lvl=0;
+let i=0;
+let lives=3;
+
+/* сохранение */
+function save(){
+localStorage.setItem("game", JSON.stringify({lvl,i,lives,character}));
+}
+
+function loadSave(){
+let s=localStorage.getItem("game");
+if(s){
+let d=JSON.parse(s);
+lvl=d.lvl; i=d.i; lives=d.lives; character=d.character;
+document.getElementById("select").classList.add("hidden");
+document.getElementById("game").classList.remove("hidden");
+char.innerText=character;
+updateHearts();
+loadTask();
+}
+}
+
+/* старт */
+function choose(c){
+character=c;
+document.getElementById("select").classList.add("hidden");
+document.getElementById("map").classList.remove("hidden");
+}
+
+function startLevel(n){
+lvl=n;
+i=0;
+document.getElementById("map").classList.add("hidden");
+document.getElementById("game").classList.remove("hidden");
+char.innerText=character;
+updateHearts();
+loadTask();
+}
+
+/* задание */
+function loadTask(){
+let t=levels[lvl][i];
+word.innerText=t.w;
+res.innerText="";
+exp.innerText="";
+save();
+}
+
+/* жизни */
+function updateHearts(){
+hearts.innerText="❤️".repeat(lives);
+}
+
+/* проверка */
+function check(ans){
+let t=levels[lvl][i];
+
+if(ans===t.a){
+res.innerText="✔ Верно!";
+res.className="correct";
+ok.play();
+}else{
+res.innerText="❌ "+t.a;
+res.className="wrong";
+bad.play();
+lives--;
+updateHearts();
+}
+
+exp.innerText=t.e;
+
+setTimeout(next,1200);
+}
+
+/* переход */
+function next(){
+if(lives<=0){
+game.classList.add("hidden");
+badEnd.classList.remove("hidden");
+localStorage.clear();
+return;
+}
+
+i++;
+
+if(i>=levels[lvl].length){
+lvl++;
+i=0;
+}
+
+if(lvl>=levels.length){
+game.classList.add("hidden");
+goodEnd.classList.remove("hidden");
+localStorage.clear();
+return;
+}
+
+loadTask();
+}
+
+/* рестарт */
+function resetGame(){
+localStorage.clear();
+location.reload();
+}
+
+/* автозагрузка */
+loadSave();
+
+</script>
+
+</body>
+</html>
